@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hasnat Iftekhar | PhD Student, Computational Materials</title>
+<meta name="description" content="Hasnat Iftekhar, PhD student in Mechanical Engineering at Utah State University. Computational materials, nematic liquid crystal elastomers, solid-state batteries.">
+<style>
+  :root{
+    --bg:#fafaf7; --fg:#1d2330; --muted:#5d6676; --card:#ffffff; --line:#e3e5ea;
+    --accent:#1f5fbf; --accent-soft:#e8f0fc;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#12151c; --fg:#e8eaf0; --muted:#9aa3b5; --card:#1a1e28; --line:#2a303d;
+           --accent:#7fb0ff; --accent-soft:#1c2a44; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header.nav{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);
+             backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+  header.nav .wrap{display:flex;justify-content:space-between;align-items:center;height:56px}
+  .brand{font-weight:700;color:var(--fg)}
+  nav a{margin-left:20px;color:var(--muted);font-size:15px}
+  nav a:hover{color:var(--accent);text-decoration:none}
+  .hero{padding:72px 0 40px}
+  .hero h1{font-size:2.5rem;line-height:1.15;margin:0 0 6px}
+  .hero .role{color:var(--muted);font-size:1.1rem;margin:0 0 22px}
+  .hero p.lead{font-size:1.1rem;max-width:660px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+  .btn{display:inline-block;padding:9px 16px;border-radius:8px;border:1px solid var(--line);
+       background:var(--card);color:var(--fg);font-size:15px}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn:hover{text-decoration:none;border-color:var(--accent)}
+  section{padding:44px 0;border-top:1px solid var(--line)}
+  h2{font-size:1.5rem;margin:0 0 18px}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+  .tags li{background:var(--accent-soft);color:var(--accent);padding:4px 12px;border-radius:999px;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;
+        display:flex;flex-direction:column}
+  .card h3{margin:0 0 6px;font-size:1.05rem}
+  .card p{margin:0 0 12px;color:var(--muted);font-size:15px;flex:1}
+  .card .meta{font-size:13px;color:var(--muted);margin:0 0 10px}
+  .card a.link{font-size:14px;font-weight:600}
+  .timeline{list-style:none;padding:0;margin:0}
+  .timeline li{padding:0 0 18px 18px;border-left:2px solid var(--line);position:relative}
+  .timeline li::before{content:"";position:absolute;left:-6px;top:7px;width:10px;height:10px;
+                       border-radius:50%;background:var(--accent)}
+  .timeline .when{font-size:13px;color:var(--muted)}
+  .timeline strong{display:block}
+  footer{padding:32px 0 56px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+  @media (max-width:560px){ .hero h1{font-size:2rem} nav a{margin-left:12px} }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">Hasnat Iftekhar</a>
+    <nav>
+      <a href="#about">About</a>
+      <a href="#research">Research</a>
+      <a href="#projects">Projects</a>
+      <a href="#education">Education</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+
+  <div class="hero">
+    <h1>Hasnat Iftekhar</h1>
+    <p class="role">PhD student, Mechanical Engineering &middot; Utah State University</p>
+    <p class="lead">I use molecular dynamics and finite element modeling to understand how soft and
+    energy-storage materials behave, with a focus on nematic liquid crystal elastomers and
+    solid-state battery interfaces.</p>
+    <div class="btns">
+      <a class="btn primary" href="#projects">See my projects</a>
+      <!-- TODO: upload your CV PDF to the repo as cv.pdf, then this link works -->
+      <a class="btn" href="cv.pdf">Download CV</a>
+      <a class="btn" href="https://github.com/h02493456-cloud">GitHub</a>
+    </div>
+  </div>
+
+  <section id="about">
+    <h2>About</h2>
+    <p>I am a first-year PhD student in the Department of Mechanical and Aerospace Engineering at
+    Utah State University, advised by Dr. Haoran Wang. My group works on data-driven constitutive
+    modeling of materials learned from atomistic simulations, and on the mechanics of energy storage
+    materials such as the lithium&ndash;solid electrolyte interface in all-solid-state batteries.</p>
+    <p>I am building my computational toolkit in LAMMPS, FEniCSx and Python, and I share the code
+    behind my work here as I learn.</p>
+  </section>
+
+  <section id="research">
+    <h2>Research interests</h2>
+    <ul class="tags">
+      <li>Computational materials</li>
+      <li>Nematic liquid crystal elastomers</li>
+      <li>Solid-state batteries</li>
+      <li>Molecular dynamics</li>
+      <li>Finite element modeling</li>
+      <li>Data-driven constitutive modeling</li>
+    </ul>
+  </section>
+
+  <section id="projects">
+    <h2>Projects</h2>
+    <div class="grid">
+
+      <article class="card">
+        <h3>Transport in an LC electrolyte above a Li interface</h3>
+        <p class="meta">FEniCSx &middot; Python</p>
+        <p>Finite element simulations of a liquid-crystal electrolyte above a rough lithium surface,
+        with a Q-tensor description of the orientational order and diffusion of ions near hotspots.</p>
+        <a class="link" href="https://github.com/h02493456-cloud/Diffusion_Transport_LCE_electrolyte">View on GitHub &rarr;</a>
+      </article>
+
+      <article class="card">
+        <h3>MD of RM257 nematic liquid crystal</h3>
+        <p class="meta">LAMMPS &middot; PCFF force field</p>
+        <p>All-atom simulation of RM257 mesogens: checking the liquid density against experiment and
+        aligning the system into a nematic phase with an electric field.</p>
+        <!-- TODO: replace with the repo link once uploaded, or delete this line -->
+        <a class="link" href="https://github.com/h02493456-cloud">Repository coming soon</a>
+      </article>
+
+      <article class="card">
+        <h3>Liquid density validation of EDDET</h3>
+        <p class="meta">LAMMPS &middot; force field validation</p>
+        <p>Validating an MD setup for a dithiol crosslinker by comparing simulated liquid density with
+        the experimental value and testing cutoff sensitivity.</p>
+        <!-- TODO: replace with the repo link once uploaded, or delete this line -->
+        <a class="link" href="https://github.com/h02493456-cloud">Repository coming soon</a>
+      </article>
+
+      <article class="card">
+        <h3>Interactive solid mechanics visualizations</h3>
+        <p class="meta">HTML &middot; JavaScript &middot; 3D</p>
+        <p>Browser-based 3D graphics built to help a third-year undergraduate class see stress,
+        strain and deformation.</p>
+        <!-- TODO: replace with the repo or live demo link, or delete this line -->
+        <a class="link" href="https://github.com/h02493456-cloud">Repository coming soon</a>
+      </article>
+
+    </div>
+  </section>
+
+  <section id="education">
+    <h2>Education</h2>
+    <ul class="timeline">
+      <li>
+        <span class="when">2026 &ndash; present</span>
+        <strong>PhD, Mechanical Engineering</strong>
+        Utah State University, Department of Mechanical and Aerospace Engineering
+      </li>
+      <li>
+        <span class="when">Graduated July 2024</span>
+        <strong>B.Sc., Mechanical Engineering</strong>
+        Bangladesh University of Engineering and Technology (BUET)
+      </li>
+    </ul>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>
+      <!-- TODO: put your real email in both places below -->
+      Email: <a href="mailto:your.email@usu.edu">your.email@usu.edu</a><br>
+      GitHub: <a href="https://github.com/h02493456-cloud">h02493456-cloud</a><br>
+      <!-- TODO: add LinkedIn / Google Scholar / lab page, or delete these lines -->
+      LinkedIn: <a href="https://www.linkedin.com/in/your-profile">your-profile</a><br>
+      Lab: <a href="https://www.usu.edu">Haoran Wang's research group</a>
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">&copy; 2026 Hasnat Iftekhar</div>
+</footer>
+
+</body>
+</html>
