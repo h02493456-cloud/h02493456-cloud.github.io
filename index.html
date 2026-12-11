@@ -46,6 +46,8 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;
         display:flex;flex-direction:column}
+  .card:target{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .card{scroll-margin-top:80px}
   .card h3{margin:0 0 6px;font-size:1.05rem}
   .card p{margin:0 0 12px;color:var(--muted);font-size:15px;flex:1}
   .card .meta{font-size:13px;color:var(--muted);margin:0 0 10px}
@@ -123,27 +125,21 @@
         <p>Finite element simulations of a liquid-crystal electrolyte above a rough lithium surface,
         with a Q-tensor description of the orientational order and diffusion of ions near hotspots.</p>
         <a class="link" href="https://github.com/h02493456-cloud/Diffusion_Transport_LCE_electrolyte">View on GitHub &rarr;</a>
+        <a class="link" href="#interactive-viz" style="margin-top:6px">Go to the interactive project &darr;</a>
       </article>
 
       <article class="card">
-        <h3>MD of RM257 nematic liquid crystal</h3>
-        <p class="meta">LAMMPS &middot; PCFF force field</p>
-        <p>All-atom simulation of RM257 mesogens: checking the liquid density against experiment and
-        aligning the system into a nematic phase with an electric field.</p>
+        <h3>Molecular dynamics of liquid crystal elastomer components</h3>
+        <p class="meta">LAMMPS &middot; PCFF force field &middot; Python</p>
+        <p>All-atom simulations of the building blocks of nematic elastomers. For the RM257 mesogen,
+        I check the liquid density against experiment and align the system into a nematic phase with
+        an electric field. For the EDDET crosslinker, I validate the force field setup by comparing
+        density with the experimental value and testing cutoff sensitivity.</p>
         <!-- TODO: replace with the repo link once uploaded, or delete this line -->
         <a class="link" href="https://github.com/h02493456-cloud">Repository coming soon</a>
       </article>
 
-      <article class="card">
-        <h3>Liquid density validation of EDDET</h3>
-        <p class="meta">LAMMPS &middot; force field validation</p>
-        <p>Validating an MD setup for a dithiol crosslinker by comparing simulated liquid density with
-        the experimental value and testing cutoff sensitivity.</p>
-        <!-- TODO: replace with the repo link once uploaded, or delete this line -->
-        <a class="link" href="https://github.com/h02493456-cloud">Repository coming soon</a>
-      </article>
-
-      <article class="card">
+      <article class="card" id="interactive-viz">
         <h3>Interactive solid mechanics visualizations</h3>
         <p class="meta">HTML &middot; JavaScript &middot; 3D</p>
         <p>Browser-based 3D graphics built to help a third-year undergraduate class see stress,
