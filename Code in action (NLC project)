@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>nlc.py in action, 3D illustration</title>
+<style>
+:root{--ink:#0F1B2D;--paper:#F4F1EA;--paper2:#E7E1D3;--teal:#126A66;--teal2:#1f9d96;--amber:#E8A33D;--mute:#5d6878;--card:#fff;--red:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{padding:10px 18px;background:var(--ink);color:var(--paper);display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:700}
+header span{font-size:12px;color:#c9d1dc;flex:1;min-width:260px}
+header button{background:var(--amber);color:var(--ink);border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer}
+header button.ghost{background:transparent;color:var(--paper);border:1px solid #5d6878}
+main{display:flex;gap:14px;padding:12px;align-items:flex-start}
+#left{flex:0 0 46%;max-width:46%;max-height:calc(100vh - 70px);overflow:auto;padding-right:4px;position:sticky;top:8px}
+#right{flex:1;min-width:0;position:sticky;top:8px}
+.step{background:var(--card);border:2px solid var(--paper2);border-radius:12px;margin:0 0 10px;overflow:hidden}
+.step.on{border-color:var(--teal)}
+.step.view{border-color:var(--amber);box-shadow:0 0 0 3px rgba(232,163,61,.35)}
+.hd{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--paper2);cursor:pointer;user-select:none}
+.step.on .hd{background:#d5ebe8}
+.hd input{width:18px;height:18px;accent-color:var(--teal)}
+.num{background:var(--ink);color:var(--paper);border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.hd b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.hd i{color:var(--mute);font-style:normal;font-size:12px;margin-left:auto;text-align:right}
+.why{margin:0;padding:6px 12px 0;font-size:12.5px;color:#33415a}
+pre{margin:0;padding:8px 12px 10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre;color:#17243a}
+pre .c{color:#7a8798}pre .k{color:#126A66;font-weight:700}pre .s{color:#b5651d}pre .l{background:rgba(232,163,61,.28);display:inline-block;width:100%}
+.panel{background:var(--card);border:2px solid var(--paper2);border-radius:12px;padding:8px 10px;margin:0 0 10px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:4px 12px;font-size:12px}
+.ctl label{display:flex;flex-direction:column;gap:1px;color:#33415a}
+.ctl label span{display:flex;justify-content:space-between}
+.ctl output{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--teal);font-weight:700}
+.ctl input[type=range]{width:100%;accent-color:var(--teal)}
+.ctl select{width:100%}
+canvas{display:block;width:100%;background:#fff;border:1px solid var(--paper2);border-radius:8px}
+#main{height:470px;cursor:grab;touch-action:none}#pA{height:210px}
+#plots{display:flex;gap:8px;margin-top:6px}
+#plots canvas{flex:1;min-width:0}
+#pB{flex:0 0 36%}
+#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;margin:6px 0}
+#bar button{border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:6px;padding:3px 10px;cursor:pointer;font-weight:700}
+#bar button.on{background:var(--teal);color:#fff}
+#bar input[type=range]{flex:1;min-width:140px;accent-color:var(--amber)}
+#info{font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--ink);color:#d8e0ea;border-radius:8px;padding:8px 10px;min-height:64px;max-height:150px;overflow:auto;white-space:pre}
+#busy{display:none;position:absolute;inset:0;background:rgba(244,241,234,.8);align-items:center;justify-content:center;font-weight:700;color:var(--teal);border-radius:8px;font-size:16px}
+.note{font-size:11.5px;color:var(--mute);margin:6px 2px}
+@media(max-width:980px){main{flex-direction:column}#left,#right{flex:none;max-width:100%;max-height:none;position:static;width:100%}}
+</style>
+</head>
+<body>
+<header>
+<h1>nlc.py in action · 3D</h1>
+<span>Tick a step on the left to see, in 3D, what that part of the code does. Drag to rotate, scroll to zoom. Q tensors are drawn as ellipsoids. This is an illustrative 3D picture of the ideas, not output of the real 2D FEniCSx solver.</span>
+<button id="runall">Show all steps</button><button id="reset" class="ghost">Reset</button>
+</header>
+<main>
+<section id="left"></section>
+<section id="right">
+<div class="panel"><div class="ctl" id="ctl"></div></div>
+<canvas id="main" width="1100" height="470"></canvas>
+<div id="bar"></div>
+<canvas id="pA" width="1000" height="210"></canvas>
+<div id="info" style="margin-top:6px"></div>
+<p class="note">Illustrative model: the surface, director field, order melting at sharp tips, pseudo-time relaxation and current are simple formulas chosen to show the behaviour of each step qualitatively. The real project code is 2D (x, y) and solves the Landau–de Gennes and transport equations with FEniCSx.</p>
+</section>
+</main>
+<script type="text/plain" id="app">
+'use strict';
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(rng){let u=0,v=0;while(u===0)u=rng();v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function rhe(x){const f=Math.floor(x),d=x-f;if(Math.abs(d-0.5)<1e-12)return f%2===0?f:f+1;return Math.round(x)}   // python np.round
+function lerpStops(stops,t){t=Math.max(0,Math.min(1,t));for(let i=1;i<stops.length;i++){if(t<=stops[i][0]){const a=stops[i-1],b=stops[i],u=(t-a[0])/(b[0]-a[0]);return [0,1,2].map(k=>Math.round(a[1][k]+(b[1][k]-a[1][k])*u))}}return stops[stops.length-1][1]}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const CM_S=[[0,hex('#2b1b4d')],[.5,hex('#1f7a8c')],[.85,hex('#a7d49b')],[1,hex('#f2e9a6')]];
+const CM_P=[[0,hex('#0f2a4a')],[.5,hex('#2e86ab')],[1,hex('#f3e8c8')]];
+const CM_D=[[0,hex('#2166ac')],[.5,hex('#f7f7f7')],[1,hex('#b2182b')]];
+const rgb=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+const fmt=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'nan';
+
+const STEPS=[
+{key:'prof',fn:'make_profile',sub:'rough Li interface h(x)',
+ why:'A periodic Gaussian random profile: white noise filtered in Fourier space, scaled to the exact rms.',
+ code:`def make_profile(Lx=4.0, N=400, rms=0.05, lc=0.25, seed=0):
+    rng = np.random.default_rng(seed)
+    w = rng.standard_normal(N)                       # white noise
+    k = 2*np.pi*np.fft.fftfreq(N, d=Lx/N)
+    h = np.fft.ifft(np.fft.fft(w)*np.exp(-(k*lc)**2/8.0)).real
+    h -= h.mean();  h *= rms/h.std()                 # exact rms
+    x = np.arange(N)*Lx/N
+    return np.append(x, Lx), np.append(h, h[0])      # periodic`},
+{key:'mesh',fn:'build_mesh',sub:'triangles, fine near Li',
+ why:'The electrolyte domain sits above the spline y = h(x). Cells shrink toward the interface where Q changes fastest.',
+ code:`def build_mesh(x, h, H=1.0, h_min=0.02, h_max=0.12, dist_max=0.6):
+    pts = [geo.addPoint(a, b, 0.0, h_min) for a, b in zip(x, h)]
+    c_bot = geo.addSpline(pts)                       # Li interface y = h(x)
+    ...
+    f1 = fld.add("Distance"); fld.setNumbers(f1, "CurvesList", [c_bot])
+    f2 = fld.add("Threshold")                        # fine near Li, coarse far
+    fld.setNumber(f2, "SizeMin", h_min); fld.setNumber(f2, "SizeMax", h_max)
+    gmsh.model.mesh.generate(2)`},
+{key:'q0',fn:'q0(xx)',sub:'initial guess for Q',
+ why:'The director rotates smoothly from the top wall to the Li easy axis, always the short way round. This avoids the +90/-90 degenerate branches.',
+ code:`th_top = 0.0 if top == "planar" else np.pi/2
+th_bot = -np.deg2rad(pretilt_deg)
+th_bot += np.pi*np.round((th_top - th_bot)/np.pi)    # short way round
+def q0(xx):
+    rel = np.clip(xx[1]/H, 0.0, 1.0)
+    th = th_bot + (th_top - th_bot)*rel              # smooth rotation
+    out[0] = S0*(c*c - 1/3)                          # Qxx
+    out[1] = S0*c*s                                  # Qxy
+    out[3] = S0*(s*s - 1/3)                          # Qyy`},
+{key:'flow',fn:'_gradient_flow',sub:'pseudo-time marching',
+ why:'Implicit Euler steps of the gradient flow. The M/dt term makes the matrix positive definite, so each step is safe and descends the energy.',
+ code:`F = inv_dt*ufl.inner(u - u_old, v)*dx + ufl.derivative(E, u, v)
+J = ufl.derivative(F, u, du)                         # M/dt + Hessian
+dt, t = dts[0]/10, 0.0
+while t < t_end and dt > 1e-6:
+    n_it, ok = attempt(dt)                           # Newton inside one step
+    if ok:  t += dt;  dt = min(dt*4.0, t_end)        # success: grow the step
+    else:   dt *= 0.25                               # failure: retry smaller`},
+{key:'newton',fn:'_newton + attempt(None)',sub:'steady Newton, sparse LU',
+ why:'With 1/dt = 0 the matrix is the pure Hessian. Newton now converges quadratically; every step is one sparse direct solve.',
+ code:`sol = NewtonSolver(COMM, prob)
+sol.convergence_criterion = "incremental"
+sol.rtol, sol.atol, sol.max_it = 1e-9, 1e-12, 40
+opts[pfx+"ksp_type"] = "preonly"
+opts[pfx+"pc_type"] = "lu"
+opts[pfx+"pc_factor_mat_solver_type"] = "mumps"
+n_it, ok = attempt(None)                             # 1/dt = 0  ->  J = Hessian`},
+{key:'eig',fn:'nodal_S_n',sub:'eigenvalues of Q',
+ why:'Q is a 3x3 symmetric traceless matrix. Its largest eigenvalue gives the order parameter S and its eigenvector gives the director.',
+ code:`def nodal_S_n(q):
+    M = ...                                          # 3x3 Q at every node
+    w, v = np.linalg.eigh(M)                         # eigen-decomposition
+    return 1.5*w[:, -1], v[:, :, -1]                 # S = 3/2 lambda_max,  n = eigenvector`},
+{key:'trans',fn:'solve_transport',sub:'div(D(Q) grad phi) = 0',
+ why:'Q sets the anisotropic diffusivity D. One symmetric positive definite linear system gives the potential, hence the current on the Li interface.',
+ code:`delta = 3.0*(r - 1.0)/(r + 2.0)
+D = [[1 + delta/S0*Qxx, delta/S0*Qxy],
+     [delta/S0*Qxy,     1 + delta/S0*Qyy]]           # D_par/D_perp = r, mean 1
+a = inner(D*grad(phi), grad(w))*dx + k*phi*w*ds(TAG_LI)   # Robin kinetics at Li
+bc = dirichletbc(1.0, top_dofs, W)                   # phi = 1 on the top electrode
+LinearProblem(a, Lf, bcs=[bc], petsc_options={"ksp_type":"preonly","pc_type":"lu"})
+i_n = Wa*phi                                         # current density on Li`},
+{key:'metrics',fn:'interface_metrics',sub:'hotspots and paired Δ',
+ why:'Normalise the interface current by its mean and compare with the isotropic case (r = 1) on the same profile.',
+ code:`rel = i_n/mean                                       # central region only (margin 0.5)
+ff_max   = rel.max()                                 # peak focusing
+cv       = np.sqrt(np.sum(wc*(rel - 1)**2)/np.sum(wc))
+hot_frac = np.sum(wc[rel > thr])/np.sum(wc)          # thr = 1.3
+asr_rel  = (V/(I_tot/Lx))/(H + 1/Wa)                 # resistance vs flat isotropic
+d_metric = metric(r) - metric(r = 1)                 # paired difference`}
+];
+
+
+/* =====================================================================
+   ILLUSTRATIVE 3D MODEL (qualitative picture, not the FEniCSx solver)
+===================================================================== */
+const S0=0.6,LX=4,LZ=2,HH=1.2,NGX=48,NGZ=24;
+const PARAMS=[
+ {id:'anchor',label:'Li anchoring',type:'sel',opts:['homeotropic','planar'],def:'homeotropic'},
+ {id:'logOm',label:'anchoring strength Ω (log10)',min:-1,max:2,step:0.1,def:0.7,fmt:v=>'Ω='+Math.pow(10,v).toFixed(1)},
+ {id:'logr',label:'anisotropy r = D∥/D⊥ (log10)',min:0,max:1.5,step:0.05,def:0.7,fmt:v=>'r='+Math.pow(10,v).toFixed(1)},
+ {id:'rough',label:'roughness amplitude',min:0.04,max:0.25,step:0.01,def:0.13,fmt:v=>(+v).toFixed(2)},
+ {id:'seed',label:'random seed',min:0,max:30,step:1,def:4,fmt:v=>'#'+v},
+ {id:'layers',label:'mesh layers',min:4,max:12,step:1,def:7,fmt:v=>v}
+];
+const $=id=>document.getElementById(id);
+function readP(){const P={};for(const p of PARAMS){const el=$('p_'+p.id);P[p.id]=p.type==='sel'?el.value:+el.value}P.r=Math.pow(10,P.logr);P.Om=Math.pow(10,P.logOm);return P}
+const v3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sc:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l]},
+  sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]};
+
+/* ---------- step 1: rough surface h(x,z) */
+function makeSurface(P){
+  const rng=mulberry32(77+P.seed*131),h=new Float64Array((NGX+1)*(NGZ+1)),bumps=[];
+  for(let k=0;k<10;k++)bumps.push({x:rng()*LX,z:rng()*LZ,a:(rng()<0.75?1:-0.7)*(0.5+rng()),s:0.16+0.28*rng()});
+  for(let j=0;j<=NGZ;j++)for(let i=0;i<=NGX;i++){const x=LX*i/NGX,z=LZ*j/NGZ;let v=0;
+    for(const b of bumps){for(const sx of [-LX,0,LX])for(const sz of [-LZ,0,LZ]){const dx=x-b.x-sx,dz=z-b.z-sz;v+=b.a*Math.exp(-(dx*dx+dz*dz)/(2*b.s*b.s))}}
+    h[j*(NGX+1)+i]=v}
+  let m=0;for(const v of h)m+=v;m/=h.length;let s2=0;for(let i=0;i<h.length;i++){h[i]-=m;s2+=h[i]*h[i]}const sd=Math.sqrt(s2/h.length)||1;
+  for(let i=0;i<h.length;i++)h[i]*=P.rough/sd;
+  const lap=new Float64Array(h.length),dx=LX/NGX,dz=LZ/NGZ;let kmax=1e-9;
+  for(let j=0;j<=NGZ;j++)for(let i=0;i<=NGX;i++){const g=(ii,jj)=>h[((jj+NGZ)%NGZ)*(NGX+1)+((ii+NGX)%NGX)];
+    const L=(g(i+1,j)-2*g(i,j)+g(i-1,j))/(dx*dx)+(g(i,j+1)-2*g(i,j)+g(i,j-1))/(dz*dz);lap[j*(NGX+1)+i]=L;kmax=Math.max(kmax,-L)}
+  return {h,lap,kmax,rough:P.rough};
+}
+function sample(Sf,arr,x,z){const u=Math.max(0,Math.min(NGX-1e-9,x/LX*NGX)),w=Math.max(0,Math.min(NGZ-1e-9,z/LZ*NGZ));const i=Math.floor(u),j=Math.floor(w),fu=u-i,fw=w-j,K=NGX+1;
+  return arr[j*K+i]*(1-fu)*(1-fw)+arr[j*K+i+1]*fu*(1-fw)+arr[(j+1)*K+i]*(1-fu)*fw+arr[(j+1)*K+i+1]*fu*fw}
+const hAt=(Sf,x,z)=>sample(Sf,Sf.h,x,z);
+function gradH(Sf,x,z){const e=0.02;return [(hAt(Sf,Math.min(LX,x+e),z)-hAt(Sf,Math.max(0,x-e),z))/(2*e),(hAt(Sf,x,Math.min(LZ,z+e))-hAt(Sf,x,Math.max(0,z-e)))/(2*e)]}
+function normalAt(Sf,x,z){const g=gradH(Sf,x,z);return v3.nrm([-g[0],1,-g[1]])}
+
+/* ---------- step 2: layered mesh, graded toward Li */
+function makeMesh(Sf,P){const nl=P.layers,grade=1.8,zeta=[];for(let j=0;j<=nl;j++)zeta.push(Math.pow(j/nl,grade));return {zeta,nx:24,nz:12,nl}}
+
+/* ---------- director models */
+function slerpDir(a,b,f){if(v3.dot(a,b)<0)b=v3.sc(b,-1);return v3.nrm(v3.add(v3.sc(a,1-f),v3.sc(b,f)))}
+const nTop=[1,0,0];
+function easyAxis(Sf,P,x,z,flat){if(P.anchor==='homeotropic')return flat?[0,1,0]:normalAt(Sf,x,z);const g=flat?[0,0]:gradH(Sf,x,z);return v3.nrm([1,g[0],0])}
+function finalField(Sf,P,x,y,z){
+  const hs=hAt(Sf,x,z),zeta=Math.max(0,Math.min(1,(y-hs)/(HH-hs))),wA=P.Om/(1+P.Om);
+  const surf=slerpDir(nTop,easyAxis(Sf,P,x,z,false),wA);           // weak anchoring: partly obeys the easy axis
+  const n=slerpDir(surf,nTop,zeta);                                  // elastic relaxation toward the top wall
+  const k=Math.max(0,-sample(Sf,Sf.lap,x,z))/Sf.kmax,dist=y-hs,xi=0.13;
+  const strength=(P.anchor==='homeotropic'?0.9:0.35)*wA*Math.pow(k,1.5);
+  const S=S0*(1-strength*Math.exp(-dist*dist/(xi*xi)));             // order melts near sharp tips
+  return {n,S}}
+function initialField(Sf,P,x,y,z){const hs=hAt(Sf,x,z),zeta=Math.max(0,Math.min(1,(y-hs)/(HH-hs)));return {n:slerpDir(easyAxis(Sf,P,x,z,true),nTop,zeta),S:S0}}
+function blendField(a,b,s){return {n:slerpDir(a.n,b.n,s),S:a.S+(b.S-a.S)*s}}
+
+/* ---------- step 4/5: pseudo-time schedule and Newton history (illustrative) */
+function makeFlow(P){const out=[];let t=0,dt=0.1,k=0,tau=25*(1+0.3*Math.log10(P.Om+1));const reject=P.Om>20;
+  out.push({t:0,dt:0,s:0,ok:true,its:0});
+  while(t<1e4&&k<20){k++;
+    if(reject&&k===3){out.push({t,dt,s:out[out.length-1].s,ok:false,its:40});dt*=0.25;continue}
+    t+=dt;const s=1-Math.exp(-t/tau);out.push({t,dt,s,ok:true,its:Math.min(9,3+Math.round(Math.log10(dt+1)))});dt=Math.min(dt*4,1e4)}
+  const E0=-0.004,Ef=-0.016;out.forEach(f=>f.E=Ef+(E0-Ef)*Math.pow(1-f.s,2));return out}
+const NEWTON=[{it:0,res:3e-3},{it:1,res:2e-5},{it:2,res:8e-10},{it:3,res:1e-15}];
+
+/* ---------- step 7/8: illustrative transport */
+function currentAt(Sf,P,F,x,y,z,r){
+  const hs=hAt(Sf,x,z),zeta=Math.max(0,Math.min(1,(y-hs)/(HH-hs))),g=gradH(Sf,x,z),c=0.9*(1-zeta);
+  const gphi=v3.sc([-c*g[0],1,-c*g[1]],1/(HH-hs+0.4));
+  const delta=3*(r-1)/(r+2),n=F.n,S=F.S,nd=v3.dot(n,gphi);
+  const Qg=v3.sub(v3.sc(n,S*nd),v3.sc(gphi,S/3));                   // Q·∇φ with Q = S(nnᵀ − I/3)
+  return v3.sc(v3.add(gphi,v3.sc(Qg,delta/S0)),-1)}                  // J = −D∇φ, D = I + (δ/S0)Q
+function surfaceCurrent(Sf,P,r){const NX=40,NZ=20,i=new Float64Array((NX+1)*(NZ+1));let sum=0;
+  for(let j=0;j<=NZ;j++)for(let k=0;k<=NX;k++){const x=LX*k/NX,z=LZ*j/NZ,hs=hAt(Sf,x,z),y=hs+0.04,F=finalField(Sf,P,x,y,z),J=currentAt(Sf,P,F,x,y,z,r),ns=normalAt(Sf,x,z);
+    const kin=1+0.25*Math.max(0,-sample(Sf,Sf.lap,x,z))/Sf.kmax;const v=Math.max(0,-v3.dot(J,ns))*kin;i[j*(NX+1)+k]=v;sum+=v}
+  const mean=sum/i.length;let ff=0,s2=0,hot=0;for(const v of i){const rel=v/mean;ff=Math.max(ff,rel);s2+=(rel-1)**2;if(rel>1.3)hot++}
+  return {NX,NZ,i,mean,ff,cv:Math.sqrt(s2/i.length),hot:hot/i.length}}
+
+/* =====================================================================
+   3D engine (canvas 2D, painter's algorithm)
+===================================================================== */
+const cv=$('main'),cx=cv.getContext('2d'),pA=$('pA').getContext('2d');
+const YOFF=0.35;const W3=(x,y,z)=>[x-LX/2,y-YOFF,z-LZ/2];
+const LIGHT=v3.nrm([-0.45,0.9,0.55]);
+const CAMS={iso:{th:-0.6,ph:1.05,r:6.6},front:{th:0,ph:Math.PI/2,r:6.6},top:{th:0,ph:0.12,r:6.8},side:{th:-1.4,ph:1.25,r:5.6}};
+const G3={items:[],texts:[],pick:[],cam:{...CAMS.iso,t:[0,0,0]},legend:null,cap:[],msg:null,proj:null};
+function camPreset(k){Object.assign(G3.cam,CAMS[k]);G3.cam.t=[0,0,0]}
+function tri(a,b,c,col,o={}){G3.items.push({k:'t',p:[a,b,c],col,alpha:o.alpha??1,shade:o.shade??true,bias:o.bias||0})}
+function quad(a,b,c,d,col,o){tri(a,b,c,col,o);tri(a,c,d,col,o)}
+function line3(a,b,col,w=1,alpha=1,bias=0){G3.items.push({k:'l',p:[a,b],col,w,alpha,bias})}
+function arrow3(a,b,col,bias=-0.01){G3.items.push({k:'a',p:[a,b],col,bias})}
+function text3(p,s,col,font='bold 13px system-ui'){G3.texts.push({p,s,col,font})}
+function finalize3D(){for(const it of G3.items){let c=it.col;
+  if(it.k==='t'&&it.shade){const n=v3.nrm(v3.cross(v3.sub(it.p[1],it.p[0]),v3.sub(it.p[2],it.p[0])));const f=0.5+0.5*Math.abs(v3.dot(n,LIGHT));c=c.map(v=>Math.min(255,v*f+18*f))}
+  it.fs=`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`}}
+function eyeOf(){const c=G3.cam,t=c.t;return [t[0]+c.r*Math.sin(c.ph)*Math.sin(c.th),t[1]+c.r*Math.cos(c.ph),t[2]+c.r*Math.sin(c.ph)*Math.cos(c.th)]}
+function draw3D(){
+  const W=cv.width,H=cv.height;cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;cx.fillStyle='#fff';cx.fillRect(0,0,W,H);
+  const eye=eyeOf(),t=G3.cam.t,f=v3.nrm(v3.sub(t,eye)),rt=v3.nrm(v3.cross(f,[0,1,0])),up=v3.cross(rt,f),Fo=H/(2*Math.tan(15*Math.PI/180));
+  const proj=p=>{const d=[p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]];const z=v3.dot(d,f);return [W/2+Fo*v3.dot(d,rt)/z,H/2-Fo*v3.dot(d,up)/z,z]};G3.proj=proj;
+  const list=[];for(const it of G3.items){const q=it.p.map(proj);let bad=false,z=0;for(const v of q){if(v[2]<0.05)bad=true;z+=v[2]}if(!bad)list.push([z/q.length+it.bias,it,q])}
+  list.sort((a,b)=>b[0]-a[0]);cx.lineJoin='round';
+  for(const [,it,q] of list){cx.globalAlpha=it.alpha??1;
+    if(it.k==='t'){cx.beginPath();cx.moveTo(q[0][0],q[0][1]);cx.lineTo(q[1][0],q[1][1]);cx.lineTo(q[2][0],q[2][1]);cx.closePath();cx.fillStyle=it.fs;cx.fill();if(cx.globalAlpha>=1){cx.strokeStyle=it.fs;cx.lineWidth=0.7;cx.stroke()}}
+    else if(it.k==='l'){cx.strokeStyle=it.fs;cx.lineWidth=it.w;cx.beginPath();cx.moveTo(q[0][0],q[0][1]);cx.lineTo(q[1][0],q[1][1]);cx.stroke()}
+    else{const [a,b]=q,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<2)continue;const ux=dx/L,uy=dy/L,hl=Math.min(8,L*0.45);
+      cx.strokeStyle=it.fs;cx.fillStyle=it.fs;cx.lineWidth=1.7;cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0]-ux*hl*0.6,b[1]-uy*hl*0.6);cx.stroke();
+      cx.beginPath();cx.moveTo(b[0],b[1]);cx.lineTo(b[0]-ux*hl-uy*hl*0.45,b[1]-uy*hl+ux*hl*0.45);cx.lineTo(b[0]-ux*hl+uy*hl*0.45,b[1]-uy*hl-ux*hl*0.45);cx.closePath();cx.fill()}}
+  cx.globalAlpha=1;
+  for(const tx of G3.texts){const q=proj(tx.p);if(q[2]<0.05)continue;cx.font=tx.font;cx.lineWidth=3.5;cx.strokeStyle='rgba(255,255,255,.85)';cx.strokeText(tx.s,q[0],q[1]);cx.fillStyle=tx.col;cx.fillText(tx.s,q[0],q[1])}
+  const o=[46,H-40];for(const [d,lab,col] of [[[1,0,0],'x','#c0392b'],[[0,1,0],'y (height)','#2a7d2e'],[[0,0,1],'z','#2e5fa8']]){const sx=v3.dot(d,rt),sy=-v3.dot(d,up);
+    cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=2.2;cx.beginPath();cx.moveTo(o[0],o[1]);cx.lineTo(o[0]+sx*26,o[1]+sy*26);cx.stroke();cx.font='11px system-ui';cx.fillText(lab,o[0]+sx*32-(sx<0?cx.measureText(lab).width:0),o[1]+sy*32+4)}
+  if(G3.legend){const {stops,lo,hi,title}=G3.legend,x=W-200,y=26;for(let i=0;i<160;i++){cx.fillStyle=rgb(lerpStops(stops,i/159));cx.fillRect(x+i,y,1,11)}
+    cx.fillStyle='#0F1B2D';cx.font='11px system-ui';cx.fillText(title,x,y-5);cx.fillText(lo,x,y+24);const w=cx.measureText(hi).width;cx.fillText(hi,x+160-w,y+24)}
+  cx.font='12px system-ui';G3.cap.forEach((s,i)=>{cx.lineWidth=3.5;cx.strokeStyle='rgba(255,255,255,.9)';cx.strokeText(s,12,20+i*17);cx.fillStyle='#0F1B2D';cx.fillText(s,12,20+i*17)});
+  if(G3.msg){cx.font='15px system-ui';G3.msg.forEach((s,i)=>{cx.fillStyle='#5d6878';cx.fillText(s,30,70+i*26)})}
+  cx.fillStyle='#8a93a0';cx.font='11px system-ui';const hint='drag: rotate · wheel: zoom · shift-drag: pan · double-click: reset';cx.fillText(hint,W-cx.measureText(hint).width-10,H-10);
+}
+(function(){let drag=null;
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:0,pan:e.shiftKey||e.button===2};try{cv.setPointerCapture(e.pointerId)}catch(_){};cv.style.cursor='grabbing'});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;const c=G3.cam;
+    if(drag.pan){const eye=eyeOf(),f=v3.nrm(v3.sub(c.t,eye)),rt=v3.nrm(v3.cross(f,[0,1,0])),up=v3.cross(rt,f),s=c.r*0.0016;c.t=[c.t[0]-rt[0]*dx*s+up[0]*dy*s,c.t[1]-rt[1]*dx*s+up[1]*dy*s,c.t[2]-rt[2]*dx*s+up[2]*dy*s]}
+    else{c.th-=dx*0.007;c.ph=Math.max(0.12,Math.min(Math.PI-0.12,c.ph-dy*0.007))}draw3D()});
+  cv.addEventListener('pointerup',e=>{const d=drag;drag=null;cv.style.cursor='grab';if(d&&d.moved<5)pick3D(e)});
+  cv.addEventListener('pointercancel',()=>{drag=null});cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('wheel',e=>{e.preventDefault();G3.cam.r=Math.max(2,Math.min(20,G3.cam.r*Math.exp(e.deltaY*0.0012)));draw3D()},{passive:false});
+  cv.addEventListener('dblclick',()=>{camPreset('iso');draw3D()});})();
+function pick3D(e){if(!G3.pick.length||!G3.proj)return;const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*cv.width/r.width,py=(e.clientY-r.top)*cv.height/r.height;
+  let best=null,bd=18*18;for(const g of G3.pick){const q=G3.proj(W3(...g.p));const d=(q[0]-px)**2+(q[1]-py)**2;if(d<bd){bd=d;best=g}}if(best){S.sel=best.p;render(false,true)}}
+
+/* ---------- scene builders */
+const CM_I=[[0,hex('#2e86ab')],[.45,hex('#a7d49b')],[.7,hex('#E8A33D')],[1,hex('#c0392b')]];
+function sceneLi(Sf,colorAt){
+  const NX=40,NZ=20,base=-Math.max(...Sf.h)-0.18-Sf.rough;const P=(i,j)=>{const x=LX*i/NX,z=LZ*j/NZ;return [x,hAt(Sf,x,z),z]};
+  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1);const col=colorAt?colorAt(i,j,NX,NZ):[176,172,164];
+    quad(W3(...a),W3(...b),W3(...c),W3(...d),col,{shade:true})}
+  const side=[150,146,138];
+  for(let i=0;i<NX;i++){for(const j of [0,NZ]){const a=P(i,j),b=P(i+1,j);quad(W3(a[0],base,a[2]),W3(b[0],base,b[2]),W3(...b),W3(...a),side,{shade:false})}}
+  for(let j=0;j<NZ;j++){for(const i of [0,NX]){const a=P(i,j),b=P(i,j+1);quad(W3(a[0],base,a[2]),W3(b[0],base,b[2]),W3(...b),W3(...a),[134,130,122],{shade:false})}}
+  text3(W3(0.1,base+0.06,LZ),'Li metal','#2d2a20');
+}
+function sceneTop(){const tc=[18,106,102];quad(W3(0,HH,0),W3(LX,HH,0),W3(LX,HH,LZ),W3(0,HH,LZ),[31,158,152],{alpha:0.2,shade:false,bias:-0.02});
+  const C=[[0,0],[LX,0],[LX,LZ],[0,LZ]];for(let k=0;k<4;k++){const a=C[k],b=C[(k+1)%4];line3(W3(a[0],HH,a[1]),W3(b[0],HH,b[1]),tc,2);line3(W3(a[0],HH,a[1]),W3(a[0],0,a[1]),tc,1,0.35)}
+  text3(W3(0.1,HH+0.07,LZ),'top electrode (φ = 1)','#126A66')}
+function sceneMesh(Sf,M){const col=[18,106,102];
+  M.zeta.forEach((zt,l)=>{if(l===0)return;const a=l===M.nl?0.5:0.75;const y=(x,z)=>{const h=hAt(Sf,x,z);return h+(HH-h)*zt};
+    for(let j=0;j<=M.nz;j+=2)for(let i=0;i<M.nx;i++){const x0=LX*i/M.nx,x1=LX*(i+1)/M.nx,z=LZ*j/M.nz;line3(W3(x0,y(x0,z),z),W3(x1,y(x1,z),z),col,0.7,a)}
+    for(let i=0;i<=M.nx;i+=3)for(let j=0;j<M.nz;j++){const z0=LZ*j/M.nz,z1=LZ*(j+1)/M.nz,x=LX*i/M.nx;line3(W3(x,y(x,z0),z0),W3(x,y(x,z1),z1),col,0.7,a)}});
+  for(let i=0;i<=M.nx;i+=3)for(let j=0;j<=M.nz;j+=4){const x=LX*i/M.nx,z=LZ*j/M.nz,h=hAt(Sf,x,z);for(let l=0;l<M.nl;l++)line3(W3(x,h+(HH-h)*M.zeta[l],z),W3(x,h+(HH-h)*M.zeta[l+1],z),[192,57,43],0.8,0.6)}}
+const SPH=(()=>{const la=5,lo=8,P=[],T=[];for(let i=0;i<=la;i++){const t=Math.PI*i/la;for(let j=0;j<lo;j++){const p=2*Math.PI*j/lo;P.push([Math.cos(t),Math.sin(t)*Math.cos(p),Math.sin(t)*Math.sin(p)])}}
+  for(let i=0;i<la;i++)for(let j=0;j<lo;j++){const a=i*lo+j,b=i*lo+(j+1)%lo,c=(i+1)*lo+j,d=(i+1)*lo+(j+1)%lo;if(i>0)T.push([a,b,d]);if(i<la-1)T.push([a,d,c])}return {P,T}})();
+function glyphPoints(Sf){const pts=[];const zl=[0.05,0.3,0.58,0.85];for(let i=0;i<10;i++)for(let k=0;k<5;k++){const x=LX*(i+0.5)/10,z=LZ*(k+0.5)/5,h=hAt(Sf,x,z);for(const zt of zl)pts.push([x,h+0.05+(HH-h-0.08)*zt,z])}return pts}
+function sceneGlyphs(Sf,fieldAt){const R=0.09,k=R/(2*S0/3+1/3);G3.pick=[];
+  for(const p of glyphPoints(Sf)){const F=fieldAt(p[0],p[1],p[2]);const n=F.n,Sv=F.S;
+    const tmp=Math.abs(n[1])<0.9?[0,1,0]:[1,0,0],u=v3.nrm(v3.cross(n,tmp)),w=v3.cross(n,u);
+    const rl=Math.max(0.016,k*(2*Sv/3+1/3)),rs=Math.max(0.016,k*(1/3-Sv/3));const col=lerpStops(CM_S,Sv/0.62),c0=W3(...p);
+    const Pp=SPH.P.map(q=>[c0[0]+n[0]*q[0]*rl+u[0]*q[1]*rs+w[0]*q[2]*rs,c0[1]+n[1]*q[0]*rl+u[1]*q[1]*rs+w[1]*q[2]*rs,c0[2]+n[2]*q[0]*rl+u[2]*q[1]*rs+w[2]*q[2]*rs]);
+    for(const T of SPH.T)tri(Pp[T[0]],Pp[T[1]],Pp[T[2]],col);G3.pick.push({p})}
+  if(S.sel){const c0=W3(...S.sel);for(let i=0;i<24;i++){const a=2*Math.PI*i/24,b=2*Math.PI*(i+1)/24,r=0.15;line3([c0[0]+r*Math.cos(a),c0[1]+r*Math.sin(a),c0[2]],[c0[0]+r*Math.cos(b),c0[1]+r*Math.sin(b),c0[2]],[192,57,43],2.6,1,-0.3)}}}
+function sceneCurrent(Sf,P,r){for(let i=0;i<8;i++)for(let k=0;k<4;k++)for(const zt of [0.2,0.5,0.8]){const x=LX*(i+0.5)/8,z=LZ*(k+0.5)/4,h=hAt(Sf,x,z),y=h+(HH-h)*zt;
+  const F=finalField(Sf,P,x,y,z),J=currentAt(Sf,P,F,x,y,z,r),m=Math.hypot(...J),L=Math.min(0.24,0.08+m*0.12),u=v3.sc(J,1/m);
+  arrow3(W3(x-u[0]*L/2,y-u[1]*L/2,z-u[2]*L/2),W3(x+u[0]*L/2,y+u[1]*L/2,z+u[2]*L/2),[192,57,43])}}
+function qMatrix(F){const n=F.n,Sv=F.S;return [0,1,2].map(i=>[0,1,2].map(j=>Sv*(n[i]*n[j]-(i===j?1/3:0))))}
+
+/* =====================================================================
+   state, steps, UI
+===================================================================== */
+const S={checked:new Array(8).fill(false),view:0,flowK:0,newtK:0,sel:null,play:null,cache:{}};
+function ensure(){const P=readP(),C=S.cache,key=JSON.stringify(P);if(C.key!==key){C.key=key;C.P=P;C.surf=makeSurface(P);C.mesh=makeMesh(C.surf,P);C.flow=makeFlow(P);
+  C.cur=surfaceCurrent(C.surf,P,P.r);C.iso=surfaceCurrent(C.surf,P,1);S.flowK=Math.min(S.flowK,C.flow.length-1)}return C}
+function highlight(code){return code.split('\n').map(ln=>{let e=ln.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');let cm='',h=e.indexOf('#');if(h>=0){cm='<span class="c">'+e.slice(h)+'</span>';e=e.slice(0,h)}
+  e=e.replace(/("[^"]*")/g,'<span class="s">$1</span>').replace(/\b(def|return|while|if|else|for|in|and|or|not|None|True|False)\b/g,'<span class="k">$1</span>');return e+cm}).join('\n')}
+function buildLeft(){const L=$('left');L.innerHTML='';STEPS.forEach((s,i)=>{const d=document.createElement('div');d.className='step';d.id='st'+i;
+  d.innerHTML=`<label class="hd"><input type="checkbox" id="ck${i}"><span class="num">${i+1}</span><b>${s.fn}</b><i>${s.sub}</i></label><p class="why">${s.why}</p><pre>${highlight(s.code)}</pre>`;L.appendChild(d);
+  d.querySelector('input').addEventListener('change',e=>tick(i,e.target.checked));d.addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;if(S.checked[i]){S.view=i+1;stopPlay();render(true)}})})}
+function tick(i,on){stopPlay();if(on){for(let k=0;k<=i;k++)S.checked[k]=true;S.view=i+1;if(i===3)S.flowK=0}else{for(let k=i;k<8;k++)S.checked[k]=false;S.view=i}render(true);if(on&&i===3)startPlay()}
+function syncChecks(){STEPS.forEach((s,i)=>{$('ck'+i).checked=S.checked[i];$('st'+i).classList.toggle('on',S.checked[i]);$('st'+i).classList.toggle('view',S.view===i+1)})}
+function buildControls(){const c=$('ctl');for(const p of PARAMS){const l=document.createElement('label');
+  if(p.type==='sel'){l.innerHTML=`<span>${p.label}</span><select id="p_${p.id}">${p.opts.map(o=>`<option${o===p.def?' selected':''}>${o}</option>`).join('')}</select>`;l.querySelector('select').addEventListener('change',()=>render())}
+  else{l.innerHTML=`<span>${p.label}<output id="o_${p.id}"></output></span><input type="range" id="p_${p.id}" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.def}">`;
+    const inp=l.querySelector('input');inp.addEventListener('input',()=>{$('o_'+p.id).textContent=p.fmt(+inp.value)});inp.addEventListener('change',()=>render())}
+  c.appendChild(l);if(p.type!=='sel')$('o_'+p.id).textContent=p.fmt(p.def)}}
+function stopPlay(){if(S.play){clearInterval(S.play);S.play=null}}
+function startPlay(){stopPlay();const n=S.cache.flow.length;if(S.flowK>=n-1)S.flowK=0;S.play=setInterval(()=>{if(S.flowK<S.cache.flow.length-1){S.flowK++;render(false,true)}else{stopPlay();render(false,true)}},700);render(false,true)}
+function buildBar(){const b=$('bar');b.innerHTML='';const add=h=>{const s=document.createElement('span');s.innerHTML=h;b.appendChild(s)};
+  add('camera:');[['iso','3D view'],['front','front'],['top','top'],['side','side']].forEach(([k,t])=>{const bt=document.createElement('button');bt.textContent=t;bt.onclick=()=>{camPreset(k);draw3D()};b.appendChild(bt)});
+  if(S.view===4){const n=S.cache.flow.length;const pb=document.createElement('button');pb.textContent=S.play?'■ stop':'▶ play';pb.className=S.play?'on':'';pb.onclick=()=>{if(S.play){stopPlay();render()}else startPlay()};b.appendChild(pb);
+    const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=n-1;sl.value=S.flowK;sl.oninput=()=>{stopPlay();S.flowK=+sl.value;render(false,true)};b.appendChild(sl);add(`pseudo-time step <b>${S.flowK}</b> / ${n-1}`)}}
+
+/* ---------- side plot helpers */
+function fitPlots(){for(const c of [cv,$('pA')]){const w=Math.max(200,Math.round(c.clientWidth));if(c.width!==w)c.width=w}const h=Math.max(260,Math.round(cv.clientHeight));if(cv.height!==h)cv.height=h}
+function plotAxes(c,x0,x1,y0,y1,xl,yl,pad){const W=c.canvas.width,H=c.canvas.height;c.strokeStyle='#e7e1d3';c.fillStyle='#5d6878';c.font='11px system-ui';
+  for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,Y=H-pad.b-(v-y0)/(y1-y0)*(H-pad.t-pad.b);c.beginPath();c.moveTo(pad.l,Y);c.lineTo(W-pad.r,Y);c.stroke();c.fillText(Math.abs(v)<1e-3&&v!==0?v.toExponential(0):(+v.toPrecision(3)).toString(),2,Y+4)}
+  for(let i=0;i<=4;i++){const v=x0+(x1-x0)*i/4,X=pad.l+(v-x0)/(x1-x0)*(W-pad.l-pad.r);c.fillText((+v.toPrecision(3)).toString(),X-8,H-pad.b+14)}
+  c.fillStyle='#33415a';c.fillText(xl,W-pad.r-c.measureText(xl).width,H-4);c.fillText(yl,pad.l+4,pad.t-4)}
+function plotLine(c,xs,ys,x0,x1,y0,y1,pad,col='#126A66',dash=null,mark=false){const W=c.canvas.width,H=c.canvas.height;c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2.2;if(dash)c.setLineDash(dash);c.beginPath();
+  xs.forEach((x,i)=>{const X=pad.l+(x-x0)/(x1-x0)*(W-pad.l-pad.r),Y=H-pad.b-(ys[i]-y0)/(y1-y0)*(H-pad.t-pad.b);i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke();
+  if(mark)xs.forEach((x,i)=>{const X=pad.l+(x-x0)/(x1-x0)*(W-pad.l-pad.r),Y=H-pad.b-(ys[i]-y0)/(y1-y0)*(H-pad.t-pad.b);c.beginPath();c.arc(X,Y,3.3,0,7);c.fill()});c.restore()}
+function ptitle(c,t){c.fillStyle='#0F1B2D';c.font='bold 13px system-ui';c.fillText(t,10,15)}
+
+/* ---------- main render */
+function render(scroll,lite){
+  fitPlots();syncChecks();buildBar();
+  if(scroll&&S.view>0){const el=$('st'+(S.view-1));if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'})}
+  pA.setTransform(1,0,0,1,0,0);pA.clearRect(0,0,pA.canvas.width,pA.canvas.height);
+  G3.items=[];G3.texts=[];G3.pick=[];G3.legend=null;G3.cap=[];G3.msg=null;
+  const v=S.view;if(v===0){G3.msg=['Tick step 1 on the left to start.','Each tick shows, in 3D, what that part of nlc.py does.','Drag to rotate, scroll to zoom, shift-drag to pan.'];draw3D();$('info').textContent='';return}
+  const C=ensure(),P=C.P,Sf=C.surf;const pad={l:46,r:12,t:28,b:22};let info='';
+  const LEG_S={stops:CM_S,lo:'S = 0 (melted)',hi:'0.62',title:'ellipsoid colour: order parameter S'};
+  if(v===1){sceneLi(Sf,(i,j,NX,NZ)=>{const hv=hAt(Sf,LX*(i+.5)/NX,LZ*(j+.5)/NZ);return lerpStops([[0,hex('#6d6a62')],[1,hex('#d8d3c6')]],0.5+hv/(4*P.rough))});sceneTop();
+    G3.cap=['step 1: the rough Li surface h(x, z), random bumps scaled to the chosen roughness','light = peaks (future hotspots), dark = valleys'];
+    ptitle(pA,'height profile along x (middle of the cell, z = 1)');const xs=[],ys=[];for(let i=0;i<=80;i++){const x=LX*i/80;xs.push(x);ys.push(hAt(Sf,x,LZ/2))}
+    const m=Math.max(...ys.map(Math.abs))*1.2;plotAxes(pA,0,LX,-m,m,'x','h',pad);plotLine(pA,xs,ys,0,LX,-m,m,pad);
+    info=`surface: ${NGX+1} × ${NGZ+1} grid, rms roughness = ${P.rough.toFixed(2)}, seed ${P.seed}\nThe real code draws a 2D profile h(x); this view shows the same idea as a 3D surface h(x, z).`}
+  else if(v===2){sceneLi(Sf);sceneTop();sceneMesh(Sf,C.mesh);
+    G3.cap=['step 2: the electrolyte is filled with mesh layers that follow the Li surface','layers crowd near Li (red lines: vertical mesh edges), where Q changes fastest'];
+    ptitle(pA,'mesh layer thickness vs layer number (graded)');const xs=[],ys=[];for(let l=0;l<C.mesh.nl;l++){xs.push(l+1);ys.push(C.mesh.zeta[l+1]-C.mesh.zeta[l])}
+    plotAxes(pA,1,C.mesh.nl,0,Math.max(...ys)*1.1,'layer','Δζ',pad);plotLine(pA,xs,ys,1,C.mesh.nl,0,Math.max(...ys)*1.1,pad,'#126A66',null,true);
+    info=`${C.mesh.nl} layers, grading exponent 1.8: thin cells at the interface, thick ones near the top.\nThe real code uses gmsh with a Distance/Threshold size field (2D triangles).`}
+  else if(v>=3&&v<=6){
+    let fieldAt,stepTxt='';
+    if(v===3){fieldAt=(x,y,z)=>initialField(Sf,P,x,y,z);
+      G3.cap=['step 3: initial guess. Each ellipsoid is Q at a point: long axis = director, size ∝ eigenvalues','director turns smoothly from the flat easy axis at Li to planar at the top; S = S0 everywhere']}
+    else if(v===4){const f=C.flow[Math.min(S.flowK,C.flow.length-1)];const s=f.s;fieldAt=(x,y,z)=>blendField(initialField(Sf,P,x,y,z),finalField(Sf,P,x,y,z),s);
+      stepTxt=S.flowK===0?'start of the pseudo-time march (initial guess)':`step ${S.flowK}: dt = ${f.dt.toPrecision(3)}, t = ${f.t.toPrecision(3)}, Newton its = ${f.its}, ${f.ok?'accepted → dt × 4':'REJECTED → restore, dt × ¼'}`;
+      G3.cap=['step 4: gradient flow. Watch the ellipsoids tilt to follow the bumps and melt (round, dark) near sharp tips',stepTxt]}
+    else{fieldAt=(x,y,z)=>finalField(Sf,P,x,y,z);
+      G3.cap=v===5?['step 5: steady Newton. The shape barely changes: only tiny corrections, each one sparse LU solve','residual drops 2 → 4 → 8 → 15 digits (quadratic convergence)']:['step 6: eigen-decomposition. S = 1.5 λmax (colour), director = its eigenvector (long axis)','click any ellipsoid to read its 3 × 3 Q matrix']}
+    sceneLi(Sf);sceneTop();sceneGlyphs(Sf,fieldAt);G3.legend=LEG_S;
+    if(v===4){ptitle(pA,'energy during the pseudo-time march (illustrative)');const fl=C.flow.filter(f=>f.ok),xs=fl.map((f,i)=>i),ys=fl.map(f=>f.E);
+      plotAxes(pA,0,Math.max(1,xs.length-1),Math.min(...ys),Math.max(...ys),'accepted step','E',pad);plotLine(pA,xs,ys,0,Math.max(1,xs.length-1),Math.min(...ys),Math.max(...ys),pad,'#126A66',null,true);
+      const cur=C.flow[S.flowK],ix=fl.indexOf(cur);if(ix>=0){const W=pA.canvas.width,H=pA.canvas.height,X=pad.l+ix/Math.max(1,xs.length-1)*(W-pad.l-pad.r),Y=H-pad.b-(cur.E-Math.min(...ys))/(Math.max(...ys)-Math.min(...ys))*(H-pad.t-pad.b);pA.strokeStyle='#c0392b';pA.lineWidth=2.5;pA.beginPath();pA.arc(X,Y,8,0,7);pA.stroke()}}
+    else if(v===5){ptitle(pA,'Newton: log10 |residual| per iteration');const xs=NEWTON.map(s=>s.it),ys=NEWTON.map(s=>Math.log10(s.res));plotAxes(pA,0,3,-16,0,'iteration','log10 |res|',pad);plotLine(pA,xs,ys,0,3,-16,0,pad,'#126A66',null,true)}
+    else{ptitle(pA,'S vs height above Li: above the sharpest tip (red) and a flat spot (teal)');let best=[0,0],bk=-1;for(let j=0;j<=NGZ;j++)for(let i=0;i<=NGX;i++){const k=-Sf.lap[j*(NGX+1)+i];if(k>bk){bk=k;best=[LX*i/NGX,LZ*j/NGZ]}}
+      const xs=[],a=[],b=[];for(let i=0;i<=30;i++){const d=0.6*i/30;xs.push(d);a.push(finalField(Sf,P,best[0],hAt(Sf,best[0],best[1])+d,best[1]).S);const fx=(best[0]+LX/2)%LX,fz=(best[1]+LZ/2)%LZ;b.push(finalField(Sf,P,fx,hAt(Sf,fx,fz)+d,fz).S)}
+      plotAxes(pA,0,0.6,0,0.7,'height above Li','S',pad);plotLine(pA,xs,b,0,0.6,0,0.7,pad,'#126A66');plotLine(pA,xs,a,0,0.6,0,0.7,pad,'#c0392b')}
+    if(v===3){ptitle(pA,'director tilt from the x axis vs height (one column)');const xs=[],ys=[],x=LX/2,z=LZ/2,h=hAt(Sf,x,z);for(let i=0;i<=30;i++){const y=h+(HH-h)*i/30,F=fieldAt(x,y,z);xs.push(y);ys.push(Math.atan2(Math.hypot(F.n[1],F.n[2]),Math.abs(F.n[0]))*180/Math.PI)}
+      plotAxes(pA,xs[0],HH,0,90,'height y','tilt (°)',pad);plotLine(pA,xs,ys,xs[0],HH,0,90,pad,'#126A66')}
+    if(S.sel){const F=fieldAt(...S.sel),Q=qMatrix(F);info+=`selected point (x, y, z) = (${S.sel.map(v=>v.toFixed(2)).join(', ')})\nQ = S (n nᵀ − I/3) =\n${Q.map(r=>'  [ '+r.map(v=>(v>=0?' ':'')+v.toFixed(3)).join('  ')+' ]').join('\n')}\neigenvalues: ${(2*F.S/3).toFixed(3)}, ${(-F.S/3).toFixed(3)}, ${(-F.S/3).toFixed(3)}  →  S = 1.5·λmax = ${F.S.toFixed(3)}\ndirector n = (${F.n.map(v=>v.toFixed(2)).join(', ')})\n\n`}
+    else if(v>=3)info+='click an ellipsoid to read its Q matrix\n\n';
+    info+=v===4?stepTxt:v===5?'steady Newton: 1/dt = 0, the matrix is the pure Hessian; 3 iterations to 1e-15.':v===6?'Q is a 3×3 symmetric traceless matrix; eigh gives λ1 ≥ λ2 ≥ λ3. Uniaxial here: λ = (2S/3, −S/3, −S/3).':'initial guess: S = S0 = 0.6 everywhere, smooth rotation of n with height.'}
+  else{const cur=C.cur,iso=C.iso,hot=v===8;
+    sceneLi(Sf,(i,j,NX,NZ)=>{const val=cur.i[j*(cur.NX+1)+i]/cur.mean;return hot?(val>1.3?[192,57,43]:[160,165,160]):lerpStops(CM_I,(val-0.5)/1.1)});
+    sceneTop();sceneCurrent(Sf,P,P.r);
+    G3.legend=hot?{stops:[[0,[160,165,160]],[0.499,[160,165,160]],[0.5,[192,57,43]],[1,[192,57,43]]],lo:'normal',hi:'hotspot > 1.3 × mean',title:'surface colour'}:{stops:CM_I,lo:'0.5',hi:'1.6 × mean',title:'surface colour: current density i_n / mean'};
+    G3.cap=hot?['step 8: red patches are hotspots (i_n > 1.3 × mean), mostly on top of the bumps','compare with r = 1 in the panel below: that difference is the paired Δ']:['step 7: red arrows = current J = −D∇φ, bent by the director (D∥/D⊥ = r)','the Li surface is coloured by the current density arriving there'];
+    if(!hot){ptitle(pA,'i_n / mean along x at z = 1 (solid: anisotropic, dashed: r = 1)');const xs=[],a=[],b=[];const j=Math.round(cur.NZ/2);for(let i=0;i<=cur.NX;i++){xs.push(LX*i/cur.NX);a.push(cur.i[j*(cur.NX+1)+i]/cur.mean);b.push(iso.i[j*(iso.NX+1)+i]/iso.mean)}
+      const mx=Math.max(1.6,...a,...b),mn=Math.min(0.4,...a,...b);plotAxes(pA,0,LX,mn,mx,'x','i_n/mean',pad);plotLine(pA,xs,b,0,LX,mn,mx,pad,'#7a8798',[5,4]);plotLine(pA,xs,a,0,LX,mn,mx,pad,'#126A66');
+      info=`J = −D∇φ with D = I + (δ/S0) Q,  δ = 3(r − 1)/(r + 2),  r = ${P.r.toFixed(2)}\nWith ${P.anchor} anchoring the director near the bumps ${P.anchor==='homeotropic'?'points along the surface normal, so the fast direction feeds the tips':'lies along the surface, so current spreads sideways'}.`}
+    else{ptitle(pA,'paired comparison with the isotropic case (same surface)');const rows=[['peak focusing',cur.ff,iso.ff],['CV',cur.cv,iso.cv],['hot fraction',cur.hot,iso.hot]];
+      pA.font='13px ui-monospace,Menlo,monospace';rows.forEach((r,k)=>{const y=52+k*44,d=r[1]-r[2];pA.fillStyle='#0F1B2D';pA.fillText(`${r[0].padEnd(14)} ${r[1].toFixed(3)}  vs  ${r[2].toFixed(3)}   Δ = ${(d>=0?'+':'')+d.toFixed(3)}`,14,y);
+        const bw=Math.min(220,Math.abs(d)/Math.max(r[2],0.05)*220);pA.fillStyle=d>=0?'#c0392b':'#126A66';pA.fillRect(14,y+8,bw,10)});
+      info=`Δ = metric(r = ${P.r.toFixed(1)}) − metric(r = 1) on the same surface.\nTry switching anchoring between homeotropic and planar, or changing r, and watch the sign of Δ.`}}
+  finalize3D();draw3D();const el=$('info');el.textContent=info+'\n(illustrative model: shows the idea, not solver output)';if(!lite)el.scrollTop=0;
+}
+window.addEventListener('resize',()=>render());
+$('runall').onclick=()=>{stopPlay();S.checked.fill(true);S.view=8;render(true)};
+$('reset').onclick=()=>{stopPlay();S.checked.fill(false);S.view=0;S.sel=null;S.cache={};camPreset('iso');render()};
+buildLeft();buildControls();render();
+window.__nlc={S,G3,render,tick,draw3D,camPreset,ensure};
+</script>
+<script>
+(function(){
+  var src=document.getElementById('app').textContent;
+  function viaEval(){try{(0,eval)(src)}catch(e){console.error(e);alert('The demo could not start:\n'+e.message)}}
+  try{var url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));var s=document.createElement('script');s.src=url;s.onerror=viaEval;document.body.appendChild(s)}catch(e){viaEval()}
+})();
+</script>
+</body>
+</html>
